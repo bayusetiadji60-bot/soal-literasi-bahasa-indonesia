@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBT Literasi Numerasi - Bahasa Indonesia 2026</title>
+<style>
+  :root{
+    --primary:#1d4ed8; --primary-dark:#1e3a8a; --bg:#f1f5f9; --card:#ffffff;
+    --text:#1e293b; --muted:#64748b; --green:#16a34a; --red:#dc2626; --amber:#d97706;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Arial,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh;}
+  .container{max-width:800px; margin:0 auto; padding:16px;}
+  .card{background:var(--card); border-radius:12px; padding:24px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:16px;}
+  h1{font-size:1.4rem; color:var(--primary-dark); margin-bottom:8px;}
+  h2{font-size:1.1rem; color:var(--primary-dark); margin-bottom:12px;}
+  p{margin-bottom:8px; line-height:1.6;}
+  label{display:block; font-weight:600; margin:12px 0 4px;}
+  input[type=text]{width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem;}
+  button{background:var(--primary); color:#fff; border:none; padding:12px 24px; border-radius:8px; font-size:1rem; cursor:pointer; font-weight:600; transition:.2s;}
+  button:hover{background:var(--primary-dark);}
+  button:disabled{background:#94a3b8; cursor:not-allowed;}
+  .btn-row{display:flex; justify-content:space-between; gap:8px; margin-top:16px;}
+  .badge{display:inline-block; padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; color:#fff;}
+  .badge.LOTS{background:#16a34a;} .badge.MOTS{background:#d97706;} .badge.HOTS{background:#dc2626;}
+  .progress-bar{height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:12px 0;}
+  .progress-fill{height:100%; background:var(--primary); transition:width .3s;}
+  .text-block{background:#f8fafc; border-left:4px solid var(--primary); padding:14px; border-radius:6px; margin-bottom:16px; line-height:1.7; font-style:italic;}
+  .question-text{font-weight:600; margin-bottom:14px; line-height:1.6;}
+  .options label{display:flex; align-items:flex-start; gap:10px; font-weight:400; padding:10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:8px; cursor:pointer; transition:.15s;}
+  .options label:hover{background:#f1f5f9;}
+  .options input{margin-top:4px;}
+  .options label.selected{border-color:var(--primary); background:#eff6ff;}
+  .timer{font-weight:700; color:var(--primary-dark); font-size:1.1rem;}
+  .nav-grid{display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:16px 0;}
+  .nav-grid button{padding:8px 0; font-size:.85rem; border-radius:6px; background:#e2e8f0; color:var(--text);}
+  .nav-grid button.answered{background:var(--primary); color:#fff;}
+  .nav-grid button.current{outline:3px solid var(--amber);}
+  .header-bar{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;}
+  .hidden{display:none;}
+  .result-box{text-align:center; padding:20px;}
+  .result-score{font-size:3rem; font-weight:800; color:var(--primary);}
+  .info-table{width:100%; border-collapse:collapse; margin-top:10px;}
+  .info-table td{padding:6px 8px; border-bottom:1px solid #e2e8f0;}
+  .spinner{border:3px solid #e2e8f0; border-top:3px solid var(--primary); border-radius:50%; width:18px; height:18px; animation:spin 1s linear infinite; display:inline-block; vertical-align:middle; margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .status-msg{font-size:.9rem; margin-top:10px;}
+  .status-ok{color:var(--green);} .status-err{color:var(--red);}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===================== HALAMAN 1: IDENTITAS ===================== -->
+  <div class="card" id="page-identity">
+    <h1>📝 CBT Latihan Lomba Literasi Numerasi</h1>
+    <h2 style="font-weight:400; font-size:1rem; color:var(--muted);">Mata Pelajaran: Bahasa Indonesia (2026)</h2>
+    <p><strong>Jumlah Soal:</strong> 40 soal pilihan ganda</p>
+    <p><strong>Waktu pengerjaan:</strong> 90 menit</p>
+    <p>Pedoman penskoran: soal LOTS/MOTS bernilai <strong>2,5 poin</strong>, soal HOTS bernilai <strong>1,5 poin</strong>. Nilai akhir dihitung berdasarkan skala 0–100.</p>
+
+    <label for="inp-name">Nama Lengkap Siswa</label>
+    <input type="text" id="inp-name" placeholder="Contoh: Ahmad Fauzan" required>
+
+    <label for="inp-school">Asal Sekolah</label>
+    <input type="text" id="inp-school" placeholder="Contoh: SMPN 1 Situbondo" required>
+
+    <div class="btn-row">
+      <span></span>
+      <button onclick="startExam()">Mulai Mengerjakan ▶</button>
+    </div>
+  </div>
+
+  <!-- ===================== HALAMAN 2: SOAL ===================== -->
+  <div class="card hidden" id="page-exam">
+    <div class="header-bar">
+      <div><strong id="exam-name"></strong><br><span id="exam-school" style="color:var(--muted); font-size:.9rem;"></span></div>
+      <div class="timer">⏱ <span id="timer-display">90:00</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <p style="color:var(--muted); font-size:.9rem;">Soal <span id="q-current">1</span> dari 40</p>
+
+    <div id="text-block-container"></div>
+
+    <span class="badge" id="q-badge">LOTS</span>
+    <p class="question-text" id="q-text" style="margin-top:10px;"></p>
+    <div class="options" id="q-options"></div>
+
+    <div class="btn-row">
+      <button onclick="prevQuestion()" id="btn-prev">◀ Sebelumnya</button>
+      <button onclick="nextQuestion()" id="btn-next">Selanjutnya ▶</button>
+    </div>
+
+    <h2 style="margin-top:20px; font-size:1rem;">Navigasi Soal</h2>
+    <div class="nav-grid" id="nav-grid"></div>
+
+    <div class="btn-row">
+      <span></span>
+      <button onclick="confirmSubmit()" style="background:var(--green);">✅ Selesai & Kumpulkan</button>
+    </div>
+  </div>
+
+  <!-- ===================== HALAMAN 3: HASIL ===================== -->
+  <div class="card hidden" id="page-result">
+    <div class="result-box">
+      <h1>Hasil Ujian</h1>
+      <div class="result-score" id="final-score">0</div>
+      <p style="color:var(--muted);">dari skala 0 - 100</p>
+      <table class="info-table">
+        <tr><td>Nama</td><td id="res-name"></td></tr>
+        <tr><td>Asal Sekolah</td><td id="res-school"></td></tr>
+        <tr><td>Jumlah Benar</td><td id="res-correct"></td></tr>
+        <tr><td>Total Skor Mentah</td><td id="res-raw"></td></tr>
+        <tr><td>Waktu Selesai</td><td id="res-time"></td></tr>
+      </table>
+      <div class="status-msg" id="submit-status">
+        <span class="spinner"></span> Mengirim hasil ke Google Sheet...
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   KONFIGURASI GOOGLE SHEET
+   1. Buka Google Sheet Anda → Extensions → Apps Script
+   2. Paste kode GAS (file gas_cbt.js) ke editor
+   3. Klik Deploy → New Deployment → Web App
+   4. Set "Who has access" ke "Anyone"
+   5. Copy URL hasil deploy, paste di bawah ini
+========================================================= */
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxAva0lQgxxknKC2EdGWbxxWEflJF1Sm8Y-NfUWF1OtD7P1eMBBtUq2pnRpfonRVM4OZw/exec";
+
+/* =========================================================
+   DATA SOAL
+   Setiap soal: text (opsional, teks bacaan bersama),
+   level (LOTS/MOTS/HOTS), score, question, options, answer
+========================================================= */
+const QUESTIONS = [
+{text:`TEKS 1\nTaman Nasional Baluran yang terletak di wilayah Situbondo dan Banyuwangi dikenal sebagai "Little Africa in Java". Daya tarik utamanya adalah Sabana Sadengan, hamparan rumput luas tempat hidup kawanan rusa, merak, dan banteng Jawa. Namun, dalam beberapa tahun terakhir, tanaman invasif seperti Acacia nilotica semakin meluas dan mendesak pertumbuhan rumput alami. Jika populasi tanaman invasif ini tidak dikendalikan, area mencari makan bagi herbivora akan menyusut drastis, yang berpotensi memicu penurunan populasi satwa dilindungi tersebut. Pemerintah daerah kini mulai menggalakkan program restorasi sabana secara berkala demi menjaga keseimbangan ekosistem.`,
+ level:"LOTS", score:2.5,
+ question:"Apa daya tarik utama yang terdapat di Taman Nasional Baluran berdasarkan teks di atas?",
+ options:["Hutan lindung yang lebat","Sabana Sadengan dengan kawanan satwa liar","Wisata pantai pasir putih yang modern","Penangkaran khusus burung merak bebas"], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Apakah yang kemungkinan besar terjadi pada populasi rusa dan banteng jika tanaman Acacia nilotica dibiarkan tumbuh tanpa kendali?",
+ options:["Jumlah populasi rusa dan banteng akan meningkat pesat.","Rusa dan banteng akan beralih memakan tanaman Acacia nilotica.","Populasi mereka akan menurun karena berkurangnya lahan mencari makan.","Kawanan satwa tersebut akan bermigrasi ke pemukiman warga terdekat."], answer:2},
+
+{level:"HOTS", score:1.5,
+ question:"Berdasarkan teks di atas, manakah penilaian yang paling tepat mengenai hubungan antara penyebaran Acacia nilotica dan program restorasi pemerintah?",
+ options:["Program restorasi tidak akurat karena Acacia nilotica sebenarnya merupakan pakan utama rusa.","Program restorasi sangat sesuai karena perluasan tanaman invasif tersebut mengancam rantai makanan satwa di sabana.","Restorasi sabana kurang tepat dilakukan karena ekosistem Baluran dinilai sudah stabil tanpa campur tangan manusia.","Hubungan keduanya bertolak belakang karena restorasi justru mempercepat kepunahan rumput alami."], answer:1},
+
+{text:`TEKS 2\nMalam itu, angin berembus lirih membawa aroma tanah basah sisa hujan sore hari. Kakek Wi duduk di amben bambu depan rumahnya, memandangi kerlip lampu perahu nelayan di kejauhan yang tampak seperti kunang-kunang di atas laut kelam. Daun-daun nyiur melambai seolah ikut bernyanyi mengikuti irama ombak yang berkejaran memeluk pantai. Kakek Wi menghela napas panjang, mengingat masa mudanya saat laut masih ramah dan ikan-ikan begitu mudah menyapa jala para nelayan Situbondo. Kini, modernisasi memaksa para nelayan melaut lebih jauh demi sesuap nasi.`,
+ level:"LOTS", score:2.5,
+ question:"Latar tempat dan suasana yang digambarkan pada awal cerita di atas adalah...",
+ options:["Di dalam perahu nelayan, menegangkan","Di teras rumah dekat pantai, sunyi dan syahdu","Di tengah pasar ikan, ramai dan riuh","Di atas bukit yang tinggi, dingin membeku"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Mengapa saat ini para nelayan harus melaut lebih jauh ke tengah laut untuk mendapatkan ikan?",
+ options:["Karena ikan-ikan di tepi pantai sudah habis akibat perubahan zaman dan modernisasi.","Karena kakek Wi melarang mereka mencari ikan di dekat pantai rumahnya.","Karena ombak di pinggir pantai terlalu besar untuk dilewati perahu kecil.","Karena jala yang digunakan nelayan sekarang berukuran jauh lebih besar."], answer:0},
+
+{level:"MOTS", score:2.5,
+ question:'Kalimat "...daun-daun nyiur melambai seolah ikut bernyanyi mengikuti irama ombak..." menggunakan majas dan citraan apa?',
+ options:["Majas metafora dan citraan penglihatan","Majas personifikasi dan citraan pendengaran","Majas hiperbola dan citraan perabaan","Majas asosiasi dan citraan penciuman"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Nilai kehidupan atau amanat yang dapat dipetik dari perenungan tokoh Kakek Wi adalah...",
+ options:["Kita harus selalu terjaga di malam hari untuk menikmati pemandangan laut.","Perubahan zaman menuntut manusia beradaptasi meskipun tantangannya semakin berat.","Menjadi nelayan tradisional adalah pekerjaan yang paling menguntungkan sepanjang masa.","Sebaiknya kita tidak perlu melaut jika kondisi laut sudah mulai berubah kelam."], answer:1},
+
+{text:`TEKS 3\nMentari pagi baru saja memecah ufuk timur ketika gemuruh langkah kaki para petani menyapa bumi. Sawah-sawah di lereng perbukitan Situbondo membentang bagai permadani hijau yang tak berujung. Pak Salim, dengan cangkul yang setia bertengger di pundaknya, tersenyum menatap bulir-bulir padi yang mulai merunduk anggun. Baginya, setiap jengkal tanah ini adalah detak jantung kehidupan keluarganya. Sifat gotong royong warga desa saat musim panen tiba adalah benteng terakhir yang menjaga keharmonisan mereka di tengah gempuran egoisme kehidupan modern kota.`,
+ level:"LOTS", score:2.5,
+ question:'Frasa "Sawah-sawah... membentang bagai permadani hijau" menggunakan bahasa kiasan berbentuk...',
+ options:["Personifikasi","Simile (Perbandingan langsung)","Hiperbola","Ironi"], answer:1},
+
+{level:"HOTS", score:1.5,
+ question:'Berdasarkan keseluruhan isi teks 3, hal utama yang disimpulkan sebagai "benteng terakhir" pertahanan sosial warga desa adalah...',
+ options:["Kesetiaan cangkul milik Pak Salim","Hasil panen padi yang melimpah ruah","Tradisi gotong royong antarwarga","Keindahan lereng perbukitan hijau"], answer:2},
+
+{level:"HOTS", score:1.5,
+ question:"Bagaimana relevansi nilai gotong royong dalam teks tersebut dengan kehidupan masyarakat urban saat ini?",
+ options:["Nilai gotong royong sudah tidak relevan lagi karena semua pekerjaan saat ini dinilai dengan uang.","Sangat relevan, karena kerja sama dan kepedulian sosial diperlukan untuk mengatasi sifat individualis di era modern.","Kurang relevan karena gotong royong hanya bisa diterapkan di sektor pertanian padi saja.","Relevan hanya jika terjadi bencana alam besar melanda kawasan perkotaan."], answer:1},
+
+{text:`TEKS 4\nKesenian Ojhung merupakan tradisi ritual kuno masyarakat Situbondo untuk meminta hujan pada musim kemarau panjang. Dua orang pria saling berhadapan, memegang sebatang rotan, dan saling mencambuk punggung lawan secara bergantian diiringi musik gamelan. Meskipun menumpahkan darah, ritual ini tidak didasari rasa dendam, melainkan simbol ketulusan, keberanian, serta permohonan berkah kepada Yang Maha Kuasa. Setelah ritual selesai, kedua petarung akan saling berpelukan erat sebagai tanda persaudaraan.`,
+ level:"LOTS", score:2.5,
+ question:"Apa tujuan utama diadakannya tradisi kesenian Ojhung oleh masyarakat?",
+ options:["Merayakan hari jadi Kabupaten Situbondo","Ritual meminta hujan saat kemarau panjang","Memilih pemuda terkuat di dalam desa","Sarana hiburan menyambut turis asing"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Nilai luhur yang ditunjukkan oleh para pemain Ojhung setelah pertarungan berakhir adalah...",
+ options:["Kekompakan dalam menipu penonton","Sportivitas dan nilai persaudaraan yang kuat","Kebencian yang dipendam dalam diam","Keinginan untuk membalas dendam di luar arena"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Mengapa teks di atas menegaskan bahwa ritual Ojhung tidak didasari rasa dendam?",
+ options:["Karena para pemain menggunakan pelindung tubuh yang sangat tebal.","Karena setelah bertarung mereka saling berpelukan dan menjaga persaudaraan.","Karena rotan yang digunakan terbuat dari bahan plastik tiruan yang tidak sakit.","Karena pemenang ditentukan oleh banyaknya tepuk tangan dari para penonton."], answer:1},
+
+{text:`TEKS 5\nSektor agroindustri di Situbondo mengalami kemajuan signifikan berkat penerapan teknologi budi daya tanaman organik. Para petani kini mulai mengurangi ketergantungan pada pupuk kimia sintetis dan beralih menggunakan kompos serta pestisida hayati. Proses edukasi mengenai manajemen risiko gagal panen dilakukan secara terpadu oleh penyuluh pertanian. Langkah awal penanaman dimulai dengan pemilihan benih unggul, dilanjutkan pengolahan lahan yang presisi, lalu pemantauan berkala debit air irigasi, hingga akhirnya masuk pada tahap pascapanen.`,
+ level:"LOTS", score:2.5,
+ question:"Kata agroindustri dalam teks di atas bergerak dalam bidang...",
+ options:["Industri pariwisata kelautan","Industri pengolahan hasil pertanian","Teknologi informasi perkotaan","Manajemen keuangan perbankan"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Ide pokok dari paragraf di atas adalah...",
+ options:["Cara memproduksi pupuk kompos dan pestisida hayati secara mandiri.","Peran aktif penyuluh pertanian dalam membagikan benih unggul gratis.","Kemajuan sektor agroindustri di Situbondo melalui budi daya organik.","Dampak buruk penggunaan pupuk kimia sintetis bagi kelestarian tanah sawah."], answer:2},
+
+{level:"HOTS", score:1.5,
+ question:"Penggunaan kata bercetak miring (edukasi dan manajemen risiko) pada teks tersebut dinilai tepat karena...",
+ options:["Memberikan kesan rumit dan hanya dipahami oleh kalangan akademisi perguruan tinggi.","Sesuai dengan konteks teks yang membahas aspek ilmiah dan tata kelola teknis pertanian modern.","Merupakan kosakata serapan yang wajib digunakan dalam setiap penulisan teks fiksi.","Membantu mempercepat proses pertumbuhan padi organik di lapangan."], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Urutan bagan alur proses pertanian berdasarkan teks di atas yang benar adalah...",
+ options:["Benih unggul → Pascapanen → Pengolahan lahan → Pemantauan irigasi","Benih unggul → Pengolahan lahan → Pemantauan irigasi → Pascapanen","Pengolahan lahan → Pemantauan irigasi → Benih unggul → Pascapanen","Pemantauan irigasi → Pascapanen → Pengolahan lahan → Benih unggul"], answer:1},
+
+{text:`TEKS 6\nMangrove di Pantai Bama tidak hanya berfungsi menghalau abrasi, melainkan juga menjadi rumah aman bagi berbagai jenis burung dan kepiting bakau. Saat ini, beberapa titik hutan mangrove mengalami kerusakan akibat tumpukan sampah plastik bawaan arus laut. Relawan lingkungan hidup memperingatkan bahwa jika aksi pembersihan pantai ditunda, akar-akar napas mangrove akan tertutup sampah, menghentikan suplai oksigen ke tumbuhan tersebut.`,
+ level:"MOTS", score:2.5,
+ question:"Apa yang akan terjadi pada ekosistem Pantai Bama jika sampah plastik terus menutupi akar napas mangrove?",
+ options:["Mangrove akan bermutasi menjadi tanaman jenis baru yang lebih kuat.","Pohon mangrove bisa mati dan populasi burung serta kepiting akan kehilangan habitatnya.","Kepiting bakau akan memakan sampah plastik tersebut sebagai pengganti nutrisi.","Pantai Bama justru akan semakin ramai dikunjungi wisatawan karena unik."], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Berdasarkan teks, apa fungsi alami dari hutan mangrove di Pantai Bama?",
+ options:["Menjadi tempat pembuangan akhir sampah plastik dunia","Menghalau abrasi serta menjadi rumah bagi burung dan kepiting bakau","Mempercepat arus ombak laut menuju ke bibir pantai","Menghasilkan energi listrik ramah lingkungan untuk warga sekitar"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Jika program pembersihan pantai sukses dilakukan secara rutin oleh relawan, prediksi kondisi biota laut di sana adalah...",
+ options:["Pertumbuhan mangrove terganggu karena kekurangan zat plastik.","Kelestarian mangrove terjaga sehingga populasi ikan dan kepiting berkembang baik.","Air laut di Pantai Bama akan berubah menjadi air tawar yang jernih.","Biota laut akan berpindah mencari pantai lain yang banyak sampahnya."], answer:1},
+
+{text:`TEKS 7\nTeks A: Budidaya udang vaname di kawasan pesisir Situbondo memerlukan sistem aerasi yang konstan untuk menjaga kadar oksigen terlarut di dalam tambak. Jika pasokan listrik mati dan kincir air berhenti berputar, udang akan mengalami stres metabolik yang berujung pada kematian massal dalam hitungan jam.\n\nTeks B: Sistem manajemen air pada tambak udang harus memperhatikan tingkat salinitas air. Petani sering kali memantau kondisi ini secara digital. Ketika terjadi hujan lebat, salinitas air tambak akan merosot tajam, sehingga menyebabkan udang rentan terserang penyakit akibat ketidakseimbangan tekanan osmotik tubuhnya.`,
+ level:"LOTS", score:2.5,
+ question:"Arti dari istilah salinitas pada Teks B berkaitan dengan...",
+ options:["Kecepatan arus air tambak","Tingkat keasinan atau kadar garam air","Suhu udara di sekitar pesisir pantai","Kebersihan air dari limbah plastik"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Berdasarkan Teks A, apa hubungan logis antara matinya kincir air dengan kematian massal udang vaname?",
+ options:["Kincir air yang mati membuat air tambak menjadi sangat dingin sehingga udang membeku.","Berhentinya kincir menurunkan pasokan oksigen terlarut, menyebabkan udang mengalami stres metabolik dan mati.","Kincir yang mati mengundang predator alami udang masuk ke dalam area tambak.","Udang vaname menabrak tangkai kincir yang berhenti bergerak di dalam air."], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Istilah aerasi pada Teks A memiliki makna...",
+ options:["Proses pemberian pakan secara berkala dan teratur","Penambahan oksigen atau udara ke dalam air menggunakan alat kincir","Pengurasan lumpur kotor di dasar tambak udang","Penyuntikan vaksin vitamin ke tubuh udang vaname"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Hubungan isi yang logis antara Teks A dan Teks B mengenai keberhasilan budi daya udang vaname adalah...",
+ options:["Keberhasilan budi daya hanya ditentukan oleh cuaca (hujan lebat), sedangkan alat kincir tidak memiliki pengaruh apa pun.","Keduanya memperlihatkan bahwa udang vaname adalah biota yang sangat sensitif terhadap perubahan lingkungan air, baik kadar oksigen maupun kadar garam.","Teks A membantah pernyataan Teks B bahwa penyakit udang disebabkan oleh adanya air hujan lebat.","Kedua teks sepakat bahwa udang vaname lebih baik dibudidayakan di air tawar murni agar aman dari badai."], answer:1},
+
+{text:`TEKS 8\nPerahu kayu mungil itu berdansa lincah di atas ombak Pantai Pasir Putih Situbondo. Di atasnya, Arya menggenggam erat tali layar. Lautan bagai cermin raksasa yang memantulkan kemilau emas matahari sore. Namun, di balik keindahan itu, dada Arya bergemuruh hebat, dipenuhi oleh rasa rindu yang meronta-ronta pada ayahnya yang sudah dua tahun belum juga pulang dari pelayaran jauh. Air mata Arya jatuh satu demi satu, larut bersama asinnya air laut.`,
+ level:"LOTS", score:2.5,
+ question:"Objek utama yang diceritakan sedang bergerak di atas air pada teks fiksi tersebut adalah...",
+ options:["Burung camar","Perahu kayu mungil","Ikan lumba-lumba","Dayung bambu"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:'Frasa "Lautan bagai cermin raksasa" dan "dada Arya bergemuruh hebat" berturut-turut merupakan majas...',
+ options:["Personifikasi dan Ironi","Asosiasi (Simile) dan Hiperbola","Metafora dan Alusi","Repetisi dan Pleonasme"], answer:1},
+
+{level:"HOTS", score:1.5,
+ question:"Bagaimana respons emosional tokoh Arya terhadap situasi yang dialaminya dalam teks tersebut?",
+ options:["Gembira dan bersorak riang karena bisa naik perahu kayu sendirian.","Marah dan benci kepada laut yang telah mengambil ayahnya.","Sedih dan diselimuti kerinduan yang mendalam terhadap sang ayah.","Takut dan panik karena perahunya diterjang ombak besar sore hari."], answer:2},
+
+{text:`TEKS 9\nSari melangkah masuk ke dalam dapur neneknya di sudut Desa Kendit. Ruangan itu dipenuhi kepulan asap pembakaran kayu yang menari-nari meliuk ke langit-langit, membawa aroma legit dari kue kuping gajah yang sedang digoreng. Dinding dapur yang terbuat dari anyaman bambu (gedek) tampak menghitam akibat jelaga, menceritakan usia rumah yang tak lagi muda. Di sudut ruangan, sebuah gentong tanah liat berisi air jernih berdiri kokoh, memancarkan kesejukan di tengah kehangatan hawa tungku batu yang membara merah.`,
+ level:"LOTS", score:2.5,
+ question:"Berdasarkan kosakata yang digunakan, objek tradisional apa yang dipakai sebagai tempat memasak di dapur tersebut?",
+ options:["Kompor gas elpiji","Tungku batu menggunakan kayu bakar","Oven listrik otomatis","Microwave digital"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Jika deskripsi dapur nenek dibuat dalam bagan pemetaan objek dari atas ke bawah, urutan yang paling tepat adalah...",
+ options:["Gentong tanah liat → Tungku batu → Kepulan asap di langit-langit","Kepulan asap di langit-langit → Dinding gedek/tungku → Gentong di lantai/sudut","Tungku batu → Kepulan asap → Anyaman bambu dinding","Gentong tanah liat → Anyaman bambu → Langit-langit rumah"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:'Frasa "kepulan asap pembakaran kayu yang menari-nari meliuk" dominan menggunakan citraan...',
+ options:["Penciuman","Penglihatan","Perabaan","Pendengaran"], answer:1},
+
+{level:"HOTS", score:1.5,
+ question:"Suasana batin atau respons emosional kedamaian desa yang ingin disampaikan penulis melalui penggambaran dapur nenek tersebut adalah...",
+ options:["Ketakutan akan bahaya kebakaran akibat asap tungku batu yang mengepul.","Kerinduan akan kehangatan kesederhanaan tradisi rumah nenek di kampung halaman.","Kejengkelan karena dinding anyaman bambu rumah tampak kotor dan hitam.","Keinginan segera merenovasi dapur kuno tersebut menjadi dapur modern kota."], answer:1},
+
+{text:`TEKS 10\nUpaya pelestarian hutan lindung di Gunung Argopuro difokuskan pada perlindungan keanekaragaman hayati serta daerah aliran sungai (DAS). Deforestasi liar yang sempat terjadi di masa lalu memicu erosi tanah yang membahayakan desa-desa di bawah lereng. Pemerintah bersama masyarakat kini menggalakkan reboisasi massal. Akar pepohonan berfungsi mengikat air tanah secara alami, bertindak sebagai spons raksasa yang mencegah terjadinya banjir bandang sekaligus menjamin ketersediaan mata air bersih di musim kemarau.`,
+ level:"LOTS", score:2.5,
+ question:"Istilah deforestasi dalam teks di atas bermakna...",
+ options:["Penggembalaan hewan ternak secara bebas di hutan","Kegiatan penebangan atau penggundulan hutan secara liar","Penanaman kembali hutan yang telah rusak atau gundul","Penelitian ilmiah mengenai jenis tanaman langka di gunung"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Mengapa kegiatan reboisasi dinilai mampu mencegah bencana banjir bandang dan kekeringan secara logis?",
+ options:["Karena reboisasi mendatangkan hujan buatan sepanjang hari di pegunungan.","Karena akar pohon hasil reboisasi berfungsi mengikat air tanah seperti spons sehingga air tidak langsung tumpah ke bawah.","Karena pohon-pohon besar akan menghalangi awan hitam penyebab badai angin jatuh ke desa.","Karena masyarakat tidak akan berani masuk ke hutan yang pohonnya lebat dan banyak."], answer:1},
+
+{level:"HOTS", score:1.5,
+ question:"Bagaimanakah dampak relevansi menjaga kawasan hutan lereng Gunung Argopuro bagi pemenuhan kebutuhan air bersih warga masyarakat Situbondo sehari-hari?",
+ options:["Tidak relevan karena kebutuhan air bersih warga perkotaan dipasok langsung dari laut, bukan dari gunung.","Sangat relevan, sebab kerusakan hutan di hulu akan mematikan sumber mata air alami yang menjadi andalan air bersih warga di hilir.","Kurang relevan karena warga bisa membeli air minum kemasan tanpa bergantung pada kondisi hutan pegunungan.","Hanya relevan bagi para petani pencari kayu bakar yang tinggal tepat di dalam kawasan hutan lindung tersebut."], answer:1},
+
+{text:`TEKS 11\nKancil berjalan mengendap-endap di bawah rimbunnya pohon talas di pinggir ladang Pak Tani. Daun-daun talas yang lebar bagai payung hijau melindunginya dari terik matahari yang menyengat siang itu. Kancil mengincar ketimun segar yang ranum bergelantungan di balik pagar bambu. Namun, matanya menangkap siluet sebuah boneka jerami berbaju orang-orangan sawah di tengah ladang. Kancil menduga Pak Tani sengaja memasang jebakan baru di sana untuk menangkapnya. Ia memutuskan bersembunyi sejenak sambil menyusun rencana cerdik.`,
+ level:"LOTS", score:2.5,
+ question:"Berdasarkan teks fiksi di atas, objek alami apa yang dijadikan tempat berlindung oleh Kancil dari terik matahari?",
+ options:["Pagar bambu Pak Tani","Rimbunnya daun pohon talas","Baju orang-orangan sawah","Buah ketimun yang ranum"], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Apa yang dilihat oleh Kancil di tengah ladang sehingga ia mengurungkan niat langsung mengambil ketimun?",
+ options:["Pak Tani sedang membawa jaring besar","Siluet boneka jerami berbaju orang-orangan sawah","Seekor anjing penjaga ladang yang menggonggong","Jebakan lubang tanah yang sangat dalam"], answer:1},
+
+{level:"MOTS", score:2.5,
+ question:"Apakah yang kemungkinan besar dilakukan Kancil selanjutnya setelah ia berhasil menyusun rencana cerdiknya?",
+ options:["Menyerah dan pulang ke dalam hutan dengan perut kosong.","Mengelabuhi boneka jerami tersebut atau mencari celah aman untuk mengambil ketimun.","Berteriak meminta bantuan hewan lain untuk merusak seluruh ladang Pak Tani.","Membakar boneka jerami tersebut menggunakan korek api kayu."], answer:1},
+
+{text:`TEKS 12\nLampu teplok minyak tanah berkedip malas di atas meja kayu yang usang. Di sudut kamar berukuran tiga kali tiga meter itu, gundukan buku-buku tua bertumpuk rapi merapat ke dinding semen yang retak di sana-sini. Roni masih terjaga, jemarinya lincah membolak-balik halaman buku sejarah. Di luar, suara jangkrik mengerik bersahutan memecah keheningan malam pedesaan yang dingin. Biarpun hidup dalam keterbatasan fasilitas fisik, semangat belajar Roni tidak pernah padam demi meraih cita-cita beasiswa ke luar negeri.`,
+ level:"MOTS", score:2.5,
+ question:"Latar alat penerangan dan benda dominan yang berada di kamar Roni menurut teks fiksi di atas adalah...",
+ options:["Lampu pijar listrik berdaya tinggi dan komputer jinjing modern","Lampu teplok minyak tanah dan tumpukan gundukan buku-buku tua","Senter genggam baterai dan tumpukan pakaian main","Lilin hias wangi dan rak-rak piala emas yang mewah"], answer:1},
+
+{level:"LOTS", score:2.5,
+ question:"Apa tujuan besar atau cita-cita yang ingin diraih oleh Roni dengan giat belajar di malam hari?",
+ options:["Menjadi kepala desa di kampungnya sendiri","Meraih beasiswa pendidikan ke luar negeri","Menjual buku-buku sejarah tua miliknya","Membeli lampu tidur baru yang lebih terang"], answer:1},
+
+{level:"HOTS", score:1.5,
+ question:"Bagaimanakah relevansi perjuangan tokoh Roni dengan kehidupan pelajar zaman sekarang yang serbadigital?",
+ options:["Tidak relevan lagi karena pelajar sekarang tidak perlu membaca buku, cukup melihat media sosial saja.","Sangat relevan, karena keterbatasan fasilitas (seperti kuota internet atau gawai) tidak boleh memadamkan semangat juang belajar seseorang untuk meraih prestasi.","Kurang relevan karena belajar dengan lampu teplok dinilai merusak mata dan ketinggalan zaman.","Relevan hanya bagi anak-anak yang tinggal di wilayah terisolasi tanpa aliran listrik PLN saja."], answer:1},
+];
+
+const TOTAL_TIME = 90 * 60; // 90 minutes in seconds
+let userAnswers = new Array(QUESTIONS.length).fill(null);
+let currentQ = 0;
+let timeLeft = TOTAL_TIME;
+let timerInterval = null;
+let studentInfo = {};
+
+function startExam(){
+  const name = document.getElementById('inp-name').value.trim();
+  const school = document.getElementById('inp-school').value.trim();
+  if(!name || !school){
+    alert('Mohon isi Nama dan Asal Sekolah terlebih dahulu.');
+    return;
+  }
+  studentInfo = {name, school};
+  document.getElementById('exam-name').textContent = name;
+  document.getElementById('exam-school').textContent = school;
+  document.getElementById('page-identity').classList.add('hidden');
+  document.getElementById('page-exam').classList.remove('hidden');
+  buildNavGrid();
+  renderQuestion();
+  startTimer();
+}
+
+function startTimer(){
+  updateTimerDisplay();
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimerDisplay();
+    if(timeLeft <= 0){
+      clearInterval(timerInterval);
+      alert('Waktu habis! Jawaban akan dikumpulkan otomatis.');
+      submitExam();
+    }
+  },1000);
+}
+
+function updateTimerDisplay(){
+  const m = Math.floor(timeLeft/60);
+  const s = timeLeft%60;
+  const el = document.getElementById('timer-display');
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if(timeLeft <= 300) el.style.color = 'var(--red)';
+}
+
+function buildNavGrid(){
+  const grid = document.getElementById('nav-grid');
+  grid.innerHTML = '';
+  QUESTIONS.forEach((q,i)=>{
+    const b = document.createElement('button');
+    b.textContent = i+1;
+    b.onclick = ()=>{ currentQ = i; renderQuestion(); };
+    grid.appendChild(b);
+  });
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[currentQ];
+  document.getElementById('q-current').textContent = currentQ+1;
+  document.getElementById('progress-fill').style.width = ((currentQ+1)/QUESTIONS.length*100)+'%';
+
+  const tbc = document.getElementById('text-block-container');
+  if(q.text){
+    tbc.innerHTML = `<div class="text-block">${q.text.replace(/\n/g,'<br><br>')}</div>`;
+  } else {
+    tbc.innerHTML = '';
+  }
+
+  const badge = document.getElementById('q-badge');
+  badge.textContent = q.level + ` (Skor ${q.score})`;
+  badge.className = 'badge ' + q.level;
+
+  document.getElementById('q-text').textContent = (currentQ+1)+'. '+q.question;
+
+  const optDiv = document.getElementById('q-options');
+  optDiv.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((opt,i)=>{
+    const lbl = document.createElement('label');
+    lbl.className = userAnswers[currentQ]===i ? 'selected' : '';
+    lbl.innerHTML = `<input type="radio" name="opt" value="${i}" ${userAnswers[currentQ]===i?'checked':''}> <span><strong>${letters[i]}.</strong> ${opt}</span>`;
+    lbl.onclick = ()=>{
+      userAnswers[currentQ] = i;
+      renderQuestion();
+      updateNavGrid();
+    };
+    optDiv.appendChild(lbl);
+  });
+
+  document.getElementById('btn-prev').disabled = currentQ===0;
+  document.getElementById('btn-next').textContent = currentQ===QUESTIONS.length-1 ? 'Selesai ▶' : 'Selanjutnya ▶';
+  updateNavGrid();
+}
+
+function updateNavGrid(){
+  const grid = document.getElementById('nav-grid');
+  Array.from(grid.children).forEach((b,i)=>{
+    b.classList.toggle('answered', userAnswers[i]!==null);
+    b.classList.toggle('current', i===currentQ);
+  });
+}
+
+function prevQuestion(){
+  if(currentQ>0){ currentQ--; renderQuestion(); }
+}
+function nextQuestion(){
+  if(currentQ<QUESTIONS.length-1){ currentQ++; renderQuestion(); }
+  else confirmSubmit();
+}
+
+function confirmSubmit(){
+  const answered = userAnswers.filter(a=>a!==null).length;
+  const msg = answered < QUESTIONS.length
+    ? `Anda baru menjawab ${answered} dari ${QUESTIONS.length} soal. Yakin ingin mengumpulkan?`
+    : 'Yakin ingin mengumpulkan jawaban?';
+  if(confirm(msg)) submitExam();
+}
+
+function calculateScore(){
+  let raw = 0, maxRaw = 0, correct = 0;
+  QUESTIONS.forEach((q,i)=>{
+    maxRaw += q.score;
+    if(userAnswers[i]===q.answer){ raw += q.score; correct++; }
+  });
+  const final = Math.round((raw/maxRaw)*10000)/100; // scaled to 0-100
+  return {raw, maxRaw, correct, final};
+}
+
+function submitExam(){
+  clearInterval(timerInterval);
+  const result = calculateScore();
+  document.getElementById('page-exam').classList.add('hidden');
+  document.getElementById('page-result').classList.remove('hidden');
+
+  document.getElementById('final-score').textContent = result.final;
+  document.getElementById('res-name').textContent = studentInfo.name;
+  document.getElementById('res-school').textContent = studentInfo.school;
+  document.getElementById('res-correct').textContent = result.correct + ' / ' + QUESTIONS.length;
+  document.getElementById('res-raw').textContent = result.raw + ' / ' + result.maxRaw;
+  const now = new Date();
+  document.getElementById('res-time').textContent = now.toLocaleString('id-ID');
+
+  sendToGoogleSheet(result, now);
+}
+
+function sendToGoogleSheet(result, now, retryCount = 0){
+  const statusEl = document.getElementById('submit-status');
+  const MAX_RETRY = 3;
+
+  if(!GOOGLE_SHEET_WEB_APP_URL || GOOGLE_SHEET_WEB_APP_URL.includes('PASTE_URL')){
+    statusEl.innerHTML = '<span class="status-err">⚠ URL Google Sheet belum dikonfigurasi. Hasil tidak terkirim otomatis.</span>';
+    return;
+  }
+
+  const payload = {
+    timestamp: now.toLocaleString('id-ID'),
+    nama: studentInfo.name,
+    sekolah: studentInfo.school,
+    jumlahBenar: result.correct,
+    totalSoal: QUESTIONS.length,
+    skorMentah: result.raw,
+    skorMaksimal: result.maxRaw,
+    nilaiAkhir: result.final,
+    jawaban: userAnswers.map(a => a===null ? '-' : ['A','B','C','D'][a]).join(',')
+  };
+
+  if(retryCount > 0){
+    statusEl.innerHTML = `<span class="spinner"></span> Mencoba mengirim ulang... (${retryCount}/${MAX_RETRY})`;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+
+  fetch(GOOGLE_SHEET_WEB_APP_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(payload),
+    signal: controller.signal
+  })
+  .then(()=>{
+    clearTimeout(timeoutId);
+    statusEl.innerHTML = '✅ <span class="status-ok">Hasil berhasil dikirim ke Google Sheet!</span>';
+  })
+  .catch((err)=>{
+    clearTimeout(timeoutId);
+    if(retryCount < MAX_RETRY){
+      setTimeout(()=> sendToGoogleSheet(result, now, retryCount + 1), 2000);
+    } else {
+      statusEl.innerHTML = `
+        <span class="status-err">⚠ Gagal mengirim setelah ${MAX_RETRY}x percobaan. Periksa koneksi internet.</span>
+        <br><button style="margin-top:10px; background:var(--amber);" onclick="sendToGoogleSheet(lastResult, lastTime)">🔄 Coba Lagi Manual</button>
+      `;
+      window.lastResult = result;
+      window.lastTime = now;
+    }
+  });
+}
+</script>
+</body>
+</html>
